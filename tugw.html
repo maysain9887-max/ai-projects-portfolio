@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tug of War Math Game</title>
+
+  <!-- =====================================================
+       GOOGLE FONTS
+       We use "Fredoka One" for headings (fun, rounded, kid-friendly)
+       and "Nunito" for body text (clean and playful)
+  ====================================================== -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================
+       CSS VARIABLES — our colour palette
+       Change these to retheme the whole game!
+    ====================================================== */
+    :root {
+      --green:       #22c98b;
+      --green-dark:  #0f7a54;
+      --green-light: #d4f7eb;
+      --red:         #f25c54;
+      --red-dark:    #9b1d18;
+      --red-light:   #fde8e7;
+      --purple:      #7c5cbf;
+      --purple-dark: #4b3480;
+      --gold:        #f5a623;
+      --sky:         #e8f4ff;
+      --white:       #ffffff;
+      --text:        #2d2d2d;
+      --muted:       #888;
+      --rope-brown:  #b07d3a;
+      --rope-shadow: #7a5320;
+      --bg:          #f0f7ff;
+    }
+
+    /* =====================================================
+       RESET & BASE
+    ====================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      /* Subtle grid pattern on the background */
+      background-image:
+        radial-gradient(circle at 20% 20%, #cce8ff 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, #d5f5eb 0%, transparent 50%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* =====================================================
+       MAIN WRAPPER
+    ====================================================== */
+    .game-wrapper {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* =====================================================
+       HEADER / TITLE
+    ====================================================== */
+    .game-title {
+      text-align: center;
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.4rem;
+      color: var(--purple-dark);
+      /* Outline effect using text-shadow */
+      text-shadow:
+        2px  2px 0 #c8b0ff,
+       -1px -1px 0 #c8b0ff,
+        1px -1px 0 #c8b0ff,
+       -1px  1px 0 #c8b0ff;
+      letter-spacing: 1px;
+    }
+
+    .game-subtitle {
+      text-align: center;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: -10px;
+    }
+
+    /* =====================================================
+       SCORE BAR
+       Shows Correct, Score (net), and Wrong counts
+    ====================================================== */
+    .score-bar {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .score-card {
+      flex: 1;
+      max-width: 140px;
+      background: var(--white);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.08);
+      border: 2.5px solid transparent;
+    }
+
+    .score-card.correct { border-color: var(--green); }
+    .score-card.total   { border-color: var(--purple); }
+    .score-card.wrong   { border-color: var(--red); }
+
+    .score-card .s-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .score-card .s-val {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .score-card.correct .s-val { color: var(--green-dark); }
+    .score-card.total   .s-val { color: var(--purple); }
+    .score-card.wrong   .s-val { color: var(--red-dark); }
+
+    /* =====================================================
+       QUESTION CARD
+    ====================================================== */
+    .question-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 22px 20px 18px;
+      text-align: center;
+      box-shadow: 0 6px 0 rgba(124,92,191,0.18);
+      border: 2.5px solid #d4c8ff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative corner stars */
+    .question-card::before,
+    .question-card::after {
+      content: '★';
+      position: absolute;
+      font-size: 1.5rem;
+      opacity: 0.12;
+      color: var(--purple);
+    }
+    .question-card::before { top: 8px; left: 12px; }
+    .question-card::after  { bottom: 8px; right: 12px; }
+
+    .question-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--purple);
+      margin-bottom: 8px;
+    }
+
+    /* The actual math question text */
+    #question-text {
+      font-family: 'Fredoka One', cursive;
+      font-size: 3rem;
+      color: var(--text);
+      letter-spacing: 3px;
+      /* Animate question changes */
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    /* Class added briefly when the question changes */
+    #question-text.flash {
+      transform: scale(0.85);
+      opacity: 0;
+    }
+
+    /* =====================================================
+       ANSWER INPUT ROW
+    ====================================================== */
+    .answer-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #answer-input {
+      width: 150px;
+      height: 54px;
+      border-radius: 14px;
+      border: 2.5px solid #d4c8ff;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.6rem;
+      text-align: center;
+      color: var(--text);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      /* Remove number input arrows in Chrome/Firefox */
+      -moz-appearance: textfield;
+    }
+    #answer-input::-webkit-outer-spin-button,
+    #answer-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    #answer-input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 4px rgba(124,92,191,0.15);
+    }
+
+    /* Green flash when correct */
+    #answer-input.correct-flash {
+      border-color: var(--green);
+      background: var(--green-light);
+    }
+
+    /* Red flash when wrong */
+    #answer-input.wrong-flash {
+      border-color: var(--red);
+      background: var(--red-light);
+    }
+
+    /* Submit button */
+    #submit-btn {
+      height: 54px;
+      padding: 0 28px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.2rem;
+      border-radius: 14px;
+      border: none;
+      background: var(--purple);
+      color: var(--white);
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--purple-dark);
+      /* Slight push-down on click via translateY */
+      transition: transform 0.1s, box-shadow 0.1s;
+      letter-spacing: 0.5px;
+    }
+
+    #submit-btn:hover { background: #8d6fd4; }
+
+    /* Push-down press effect */
+    #submit-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--purple-dark);
+    }
+
+    /* =====================================================
+       FEEDBACK TEXT
+       Shows "Correct! 🎉" or "Wrong! Answer was X"
+    ====================================================== */
+    #feedback {
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      min-height: 26px;
+      letter-spacing: 0.02em;
+      transition: opacity 0.3s;
+    }
+    #feedback.correct { color: var(--green-dark); }
+    #feedback.wrong   { color: var(--red-dark); }
+
+    /* =====================================================
+       GAME FIELD
+       Contains: team banners, stickmen, rope, and overlays
+    ====================================================== */
+    .field {
+      background: var(--white);
+      border-radius: 24px;
+      padding: 18px 16px 14px;
+      border: 2.5px solid #e0e8f0;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.07);
+      position: relative; /* needed for the overlay */
+      overflow: hidden;
+    }
+
+    /* ---- Team name banners ---- */
+    .teams-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .team-banner {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      padding: 5px 14px;
+      border-radius: 30px;
+      letter-spacing: 0.5px;
+    }
+
+    .team-left  { background: var(--green-light); color: var(--green-dark); }
+    .team-right { background: var(--red-light);   color: var(--red-dark);   }
+
+    /* ---- Stickmen + rope section ---- */
+    .tug-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    /* The group of stickmen SVGs on each side */
+    .stick-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .stick-group.left  { justify-content: flex-end; }
+    .stick-group.right { justify-content: flex-start; }
+
+    /* ---- Rope track ---- */
+    .rope-track {
+      flex: 1;
+      position: relative;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      margin: 0 6px;
+    }
+
+    /* Coloured zone indicators: green left zone, red right zone */
+    .zone {
+      position: absolute;
+      top: 6px;
+      height: calc(100% - 12px);
+      width: 20%;
+      border-radius: 8px;
+      opacity: 0.25;
+    }
+    .zone.left  { left: 0;  background: var(--green); }
+    .zone.right { right: 0; background: var(--red); }
+
+    /* The rope itself: a repeating stripe pattern */
+    .rope-line {
+      width: 100%;
+      height: 14px;
+      border-radius: 7px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--rope-brown) 0px,
+        var(--rope-brown) 16px,
+        var(--rope-shadow) 16px,
+        var(--rope-shadow) 24px
+      );
+      position: relative;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.12);
+    }
+
+    /* The round purple knot that slides along the rope */
+    #rope-marker {
+      position: absolute;
+      top: 50%;
+      /* left is set dynamically by JS */
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #a07fef, var(--purple-dark));
+      border: 3px solid var(--white);
+      box-shadow: 0 3px 8px rgba(75,52,128,0.45);
+      /* Smooth animation when position changes */
+      transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 3;
+    }
+
+    /* Tiny white shine dot on the knot */
+    #rope-marker::after {
+      content: '';
+      position: absolute;
+      top: 6px; left: 8px;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.55);
+    }
+
+    /* ---- Progress bar under the rope ---- */
+    .progress-track {
+      height: 6px;
+      background: #eee;
+      border-radius: 3px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    /* This bar fills green as you pull left (correct answers) */
+    #progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--gold));
+      border-radius: 3px;
+      /* width is set by JS, and animates smoothly */
+      transition: width 0.5s ease;
+    }
+
+    /* =====================================================
+       WIN / LOSE OVERLAY
+       Shown when the marker reaches an extreme edge
+    ====================================================== */
+    #overlay {
+      display: none;             /* hidden by default */
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 20;
+      /* Animation: fades in */
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    #overlay.show { display: flex; }
+
+    /* Green background = You Win! */
+    #overlay.win  { background: rgba(22,180,120,0.93); }
+
+    /* Red background = You Lose */
+    #overlay.lose { background: rgba(230,65,55,0.93);  }
+
+    /* Big emoji shown on game over */
+    #overlay-emoji {
+      font-size: 3.5rem;
+      line-height: 1;
+      /* Bounce animation */
+      animation: bounce 0.6s ease infinite alternate;
+    }
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-10px); }
+    }
+
+    #overlay-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.5rem;
+      color: var(--white);
+      text-shadow: 0 3px 0 rgba(0,0,0,0.2);
+    }
+
+    #overlay-sub {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.88);
+      font-weight: 700;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    /* Play Again button inside the overlay */
+    #restart-btn {
+      margin-top: 4px;
+      padding: 12px 30px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.2rem;
+      border-radius: 14px;
+      border: none;
+      background: var(--white);
+      color: var(--purple-dark);
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.15);
+      transition: transform 0.1s, box-shadow 0.1s;
+      letter-spacing: 0.5px;
+    }
+    #restart-btn:hover  { background: #f4f0ff; }
+    #restart-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.15); }
+
+    /* =====================================================
+       RESTART BUTTON (always visible, below the field)
+    ====================================================== */
+    .restart-row { text-align: center; }
+
+    #restart-small {
+      padding: 10px 24px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      border-radius: 12px;
+      border: 2px solid #d4c8ff;
+      background: var(--white);
+      color: var(--purple);
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: background 0.15s, transform 0.1s;
+      box-shadow: 0 3px 0 #d4c8ff;
+    }
+    #restart-small:hover  { background: #f4f0ff; }
+    #restart-small:active { transform: translateY(2px); box-shadow: none; }
+
+    /* =====================================================
+       HOW TO PLAY section (collapsible)
+    ====================================================== */
+    .help-toggle {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--purple);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .help-box {
+      display: none;
+      background: #f9f6ff;
+      border: 2px solid #d4c8ff;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .help-box.open { display: block; }
+
+    .help-box ul { padding-left: 18px; }
+    .help-box li { margin-bottom: 4px; }
+
+    /* =====================================================
+       RESPONSIVE — smaller screens
+    ====================================================== */
+    @media (max-width: 480px) {
+      .game-title  { font-size: 1.8rem; }
+      #question-text { font-size: 2.2rem; }
+      #answer-input  { width: 120px; height: 48px; font-size: 1.4rem; }
+      #submit-btn    { padding: 0 18px; font-size: 1rem; height: 48px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- =====================================================
+     MAIN GAME WRAPPER
+====================================================== -->
+<div class="game-wrapper">
+
+  <!-- 1. TITLE -->
+  <div>
+    <h1 class="game-title">⚔️ Tug of War Math!</h1>
+    <p class="game-subtitle">Answer correctly to pull the rope to your side</p>
+  </div>
+
+  <!-- 2. SCORE BAR -->
+  <div class="score-bar">
+    <!-- Correct count -->
+    <div class="score-card correct">
+      <div class="s-label">✅ Correct</div>
+      <div class="s-val" id="val-correct">0</div>
+    </div>
+    <!-- Net score (+1 / -1) -->
+    <div class="score-card total">
+      <div class="s-label">⭐ Score</div>
+      <div class="s-val" id="val-total">0</div>
+    </div>
+    <!-- Wrong count -->
+    <div class="score-card wrong">
+      <div class="s-label">❌ Wrong</div>
+      <div class="s-val" id="val-wrong">0</div>
+    </div>
+  </div>
+
+  <!-- 3. QUESTION CARD -->
+  <div class="question-card">
+    <div class="question-label">🧠 Solve this!</div>
+    <div id="question-text">Loading...</div>
+  </div>
+
+  <!-- 4. ANSWER INPUT + SUBMIT -->
+  <div class="answer-row">
+    <input
+      id="answer-input"
+      type="number"
+      placeholder="?"
+      autocomplete="off"
+      aria-label="Your answer"
+    />
+    <button id="submit-btn">Submit!</button>
+  </div>
+
+  <!-- 5. FEEDBACK LINE -->
+  <div id="feedback"></div>
+
+  <!-- 6. THE FIELD (rope + stickmen + overlay) -->
+  <div class="field">
+
+    <!-- Team name banners at the top -->
+    <div class="teams-row">
+      <span class="team-banner team-left">🟢 Correct Side</span>
+      <span class="team-banner team-right">Wrong Side 🔴</span>
+    </div>
+
+    <!-- Stickmen on left, rope in middle, stickmen on right -->
+    <div class="tug-row">
+
+      <!-- LEFT STICKMEN — green team (correct side) -->
+      <div class="stick-group left" id="left-sticks"></div>
+
+      <!-- ROPE TRACK -->
+      <div class="rope-track">
+        <!-- Coloured zone highlights -->
+        <div class="zone left"></div>
+        <div class="zone right"></div>
+
+        <!-- The rope line with the sliding marker -->
+        <div class="rope-line">
+          <div id="rope-marker"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT STICKMEN — red team (wrong side) -->
+      <div class="stick-group right" id="right-sticks"></div>
+
+    </div>
+
+    <!-- Progress bar (shows how far left the marker is = your progress) -->
+    <div class="progress-track">
+      <div id="progress-fill" style="width: 50%"></div>
+    </div>
+
+    <!-- WIN / LOSE OVERLAY — hidden until game ends -->
+    <div id="overlay">
+      <div id="overlay-emoji"></div>
+      <div id="overlay-title"></div>
+      <div id="overlay-sub"></div>
+      <button id="restart-btn">🔄 Play Again!</button>
+    </div>
+
+  </div><!-- end .field -->
+
+  <!-- 7. RESTART BUTTON (outside the field, always visible) -->
+  <div class="restart-row">
+    <button id="restart-small">🔄 Restart Game</button>
+  </div>
+
+  <!-- 8. HOW TO PLAY (collapsible) -->
+  <div class="help-toggle" id="help-toggle">❓ How to play</div>
+  <div class="help-box" id="help-box">
+    <ul>
+      <li>A math question appears at the top.</li>
+      <li>Type your answer and press <strong>Submit</strong> or hit <strong>Enter</strong>.</li>
+      <li>✅ Correct answer → rope pulls <strong>left</strong> (toward Correct Side).</li>
+      <li>❌ Wrong answer → rope pulls <strong>right</strong> (toward Wrong Side).</li>
+      <li>Pull the rope all the way left to <strong>WIN</strong>!</li>
+      <li>Let it go too far right and you <strong>LOSE</strong>.</li>
+    </ul>
+  </div>
+
+</div><!-- end .game-wrapper -->
+
+
+<!-- =====================================================
+     JAVASCRIPT — all the game logic lives here
+====================================================== -->
+<script>
+  /* =====================================================
+     PART 1: GAME STATE
+     One object that holds everything about the current game.
+     All functions read from and write to this object.
+  ====================================================== */
+  let state = {
+    pos:      50,    // rope marker position: 0 (far left) to 100 (far right)
+    correct:  0,     // number of correct answers
+    wrong:    0,     // number of wrong answers
+    score:    0,     // net score = correct - wrong
+    answer:   0,     // the correct answer for the current question
+    gameOver: false  // true once the game has ended
+  };
+
+  /* =====================================================
+     PART 2: HELPER — random integer between min and max
+  ====================================================== */
+  function rand(min, max) {
+    // Math.random() gives a decimal between 0 and 1.
+    // We scale it to our range, then round down with floor().
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  /* =====================================================
+     PART 3: QUESTION GENERATOR
+     Makes a new math question and returns:
+       { label: "3 + 7 = ?", answer: 10 }
+  ====================================================== */
+  function makeQuestion() {
+    const ops = ['+', '-', '*'];                          // available operators
+    const op  = ops[Math.floor(Math.random() * 3)];      // pick one randomly
+
+    let a, b, ans, label;
+
+    if (op === '+') {
+      a   = rand(1, 20);
+      b   = rand(1, 20);
+      ans = a + b;
+      label = a + ' + ' + b + ' = ?';
+
+    } else if (op === '-') {
+      a   = rand(5, 25);
+      b   = rand(1, a);    // keep b ≤ a so answer is never negative
+      ans = a - b;
+      label = a + ' − ' + b + ' = ?';
+
+    } else {
+      // Multiplication — keep numbers small so kids can do it in their head
+      a   = rand(2, 9);
+      b   = rand(2, 9);
+      ans = a * b;
+      label = a + ' × ' + b + ' = ?';
+    }
+
+    return { label: label, answer: ans };
+  }
+
+  /* =====================================================
+     PART 4: STICKMAN DRAWING
+     Returns an SVG string of a stick figure.
+     `color` is the fill/stroke colour.
+     `flip`  mirrors the figure (right team faces left).
+  ====================================================== */
+  function stickman(color, flip) {
+    // flip = true  → transform="scale(-1,1) translate(-24,0)"  (mirror image)
+    // flip = false → no transform
+    var transform = flip
+      ? 'transform="scale(-1,1) translate(-24,0)"'
+      : '';
+
+    return '<svg width="24" height="46" viewBox="0 0 24 46" xmlns="http://www.w3.org/2000/svg">'
+      + '<g ' + transform + '>'
+      // Head (circle)
+      + '<circle cx="12" cy="7" r="5.5" fill="' + color + '"/>'
+      // Body (vertical line)
+      + '<line x1="12" y1="12.5" x2="12" y2="30" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round"/>'
+      // Left arm (pulled back as if holding rope)
+      + '<line x1="12" y1="17" x2="3" y2="23" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round"/>'
+      // Right arm (extended forward holding rope)
+      + '<line x1="12" y1="17" x2="21" y2="21" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round"/>'
+      // Left leg
+      + '<line x1="12" y1="30" x2="6"  y2="44" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round"/>'
+      // Right leg
+      + '<line x1="12" y1="30" x2="18" y2="44" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round"/>'
+      + '</g></svg>';
+  }
+
+  /* =====================================================
+     PART 5: RENDER STICKMEN
+     Inserts 3 green stickmen on the left and 3 red on the right.
+  ====================================================== */
+  function renderStickmen() {
+    var leftEl  = document.getElementById('left-sticks');
+    var rightEl = document.getElementById('right-sticks');
+
+    var leftHTML = '', rightHTML = '';
+
+    // Left team: green, not flipped (they face right toward the rope)
+    for (var i = 0; i < 3; i++) leftHTML  += stickman('#1D9E75', false);
+
+    // Right team: red, flipped (they face left toward the rope)
+    for (var j = 0; j < 3; j++) rightHTML += stickman('#D85A30', true);
+
+    leftEl.innerHTML  = leftHTML;
+    rightEl.innerHTML = rightHTML;
+  }
+
+  /* =====================================================
+     PART 6: RENDER ROPE MARKER
+     Converts state.pos (0–100) to a CSS left% and updates the marker.
+     Also updates the green progress bar width.
+  ====================================================== */
+  function renderRope() {
+    var marker = document.getElementById('rope-marker');
+    var fill   = document.getElementById('progress-fill');
+
+    // Clamp position so marker stays visible on screen
+    var pct = Math.max(5, Math.min(95, state.pos));
+    marker.style.left = pct + '%';
+
+    // Progress bar: when pos = 0 (far left) the bar is 100% full green.
+    //               when pos = 100 the bar is 0%.
+    fill.style.width = (100 - pct) + '%';
+  }
+
+  /* =====================================================
+     PART 7: RENDER SCORES
+     Updates the three score cards on screen.
+  ====================================================== */
+  function renderScores() {
+    document.getElementById('val-correct').textContent = state.correct;
+    document.getElementById('val-wrong').textContent   = state.wrong;
+
+    // Show + sign for positive scores, nothing for negative (it comes automatically)
+    var s = state.score;
+    document.getElementById('val-total').textContent = (s > 0 ? '+' : '') + s;
+  }
+
+  /* =====================================================
+     PART 8: SET FEEDBACK MESSAGE
+     Shows a message line below the input (correct or wrong).
+  ====================================================== */
+  function setFeedback(msg, type) {
+    var el = document.getElementById('feedback');
+    el.textContent = msg;
+    el.className   = type;  // 'correct' or 'wrong' or ''
+  }
+
+  /* =====================================================
+     PART 9: LOAD NEXT QUESTION
+     Generates a new question, animates the text change.
+  ====================================================== */
+  function loadQuestion() {
+    var q    = makeQuestion();
+    state.answer = q.answer;
+
+    var qEl = document.getElementById('question-text');
+
+    // Step 1: Shrink the old text (CSS transition: scale + opacity)
+    qEl.classList.add('flash');
+
+    // Step 2: After 200ms (mid-animation), swap the text
+    setTimeout(function() {
+      qEl.textContent = q.label;
+      qEl.classList.remove('flash');   // now grows back to full size
+    }, 200);
+
+    // Clear the input and feedback
+    var input = document.getElementById('answer-input');
+    input.value = '';
+    input.className = '';             // remove any colour flash class
+    setFeedback('', '');
+
+    // Auto-focus so user can type immediately
+    input.focus();
+  }
+
+  /* =====================================================
+     PART 10: CHECK WIN / LOSE
+     Called after every answer.
+     If the marker reaches an extreme edge, the game ends.
+  ====================================================== */
+  function checkEndGame() {
+    if (state.pos <= 8) {
+      // Marker reached far LEFT → correct side wins!
+      showOverlay('🏆 You Win!', 'Amazing! Correct Side pulled through!', 'win');
+      state.gameOver = true;
+
+    } else if (state.pos >= 92) {
+      // Marker reached far RIGHT → wrong side wins
+      showOverlay('💔 You Lose!', 'Wrong Side pulled the rope over!', 'lose');
+      state.gameOver = true;
+    }
+  }
+
+  /* Shows the full-screen win/lose overlay inside the field */
+  function showOverlay(title, sub, type) {
+    var overlay = document.getElementById('overlay');
+    document.getElementById('overlay-emoji').textContent  = (type === 'win') ? '🎉' : '😢';
+    document.getElementById('overlay-title').textContent  = title;
+    document.getElementById('overlay-sub').textContent    = sub;
+    overlay.className = 'show ' + type;   // 'show win' or 'show lose'
+
+    // Play the win or lose sound
+    playSound(type);
+  }
+
+  /* =====================================================
+     PART 11: SUBMIT ANSWER
+     The core game logic — called when player hits Submit or Enter.
+  ====================================================== */
+  function submitAnswer() {
+    // Don't do anything if game is already over
+    if (state.gameOver) return;
+
+    var input   = document.getElementById('answer-input');
+    var userVal = parseInt(input.value, 10);   // convert string → integer
+
+    // If input is empty or not a number, remind the player
+    if (input.value.trim() === '' || isNaN(userVal)) {
+      setFeedback('⚠️ Please enter a number!', '');
+      input.focus();
+      return;
+    }
+
+    if (userVal === state.answer) {
+      /* ---- CORRECT! ---- */
+      state.correct++;
+      state.score++;
+      state.pos = Math.max(0, state.pos - 18);  // move marker LEFT by 18 units
+
+      // Flash input green
+      input.className = 'correct-flash';
+      setFeedback('🎉 Correct! Pulling left!', 'correct');
+      playSound('correct');
+
+    } else {
+      /* ---- WRONG ---- */
+      state.wrong++;
+      state.score--;
+      state.pos = Math.min(100, state.pos + 18);  // move marker RIGHT by 18 units
+
+      // Flash input red
+      input.className = 'wrong-flash';
+      setFeedback('❌ Wrong! Answer was ' + state.answer + '. Pulling right!', 'wrong');
+      playSound('wrong');
+    }
+
+    // Update visuals
+    renderRope();
+    renderScores();
+    checkEndGame();
+
+    // Load next question after a short pause (so player can read feedback)
+    if (!state.gameOver) {
+      setTimeout(loadQuestion, 950);
+    }
+  }
+
+  /* =====================================================
+     PART 12: RESTART GAME
+     Resets everything back to the starting state.
+  ====================================================== */
+  function restartGame() {
+    // Reset all state values
+    state = {
+      pos:      50,
+      correct:  0,
+      wrong:    0,
+      score:    0,
+      answer:   0,
+      gameOver: false
+    };
+
+    // Hide the overlay
+    document.getElementById('overlay').className = '';
+
+    // Refresh all visuals
+    renderRope();
+    renderScores();
+    loadQuestion();
+  }
+
+  /* =====================================================
+     PART 13: SOUND EFFECTS
+     Uses the Web Audio API — no audio files needed!
+     The browser generates tones mathematically.
+  ====================================================== */
+  var audioCtx = null;
+
+  // Lazily create the AudioContext (browsers need a user gesture first)
+  function getAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+  }
+
+  function playSound(type) {
+    try {
+      var ctx = getAudio();
+
+      if (type === 'correct') {
+        // Two rising notes — cheerful "ding-ding"
+        playNote(ctx, 'sine',    500, 0,    0.15, 0.25);
+        playNote(ctx, 'sine',    660, 0.15, 0.15, 0.25);
+
+      } else if (type === 'wrong') {
+        // Low descending buzz
+        playNote(ctx, 'sawtooth', 280, 0,    0.12, 0.15);
+        playNote(ctx, 'sawtooth', 180, 0.15, 0.12, 0.25);
+
+      } else if (type === 'win') {
+        // Ascending chord (C major arpeggio)
+        var freqs = [523, 659, 784, 1047];
+        for (var i = 0; i < freqs.length; i++) {
+          playNote(ctx, 'sine', freqs[i], i * 0.12, 0.14, 0.3);
+        }
+
+      } else if (type === 'lose') {
+        // Descending sad tones
+        var sadFreqs = [320, 250, 180];
+        for (var j = 0; j < sadFreqs.length; j++) {
+          playNote(ctx, 'sawtooth', sadFreqs[j], j * 0.15, 0.12, 0.3);
+        }
+      }
+
+    } catch(e) {
+      // Sound failed silently — game still works fine without it
+    }
+  }
+
+  // Helper: create and play a single oscillator note
+  // ctx        = AudioContext
+  // type       = waveform type ('sine', 'sawtooth', etc.)
+  // freq       = pitch in Hz
+  // startDelay = seconds to wait before starting
+  // volume     = loudness (0 to 1)
+  // duration   = seconds the note plays
+  function playNote(ctx, type, freq, startDelay, volume, duration) {
+    var osc  = ctx.createOscillator();
+    var gain = ctx.createGain();
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.type      = type;
+    osc.frequency.value = freq;
+
+    var startTime = ctx.currentTime + startDelay;
+    gain.gain.setValueAtTime(volume, startTime);
+    // Fade out smoothly so there's no click/pop at the end
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.05);
+  }
+
+  /* =====================================================
+     PART 14: EVENT LISTENERS
+     Connect buttons and keyboard input to our functions.
+  ====================================================== */
+
+  // Submit button click
+  document.getElementById('submit-btn').addEventListener('click', submitAnswer);
+
+  // Enter key in the input field
+  document.getElementById('answer-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') submitAnswer();
+  });
+
+  // Restart buttons (one in overlay, one below the field)
+  document.getElementById('restart-btn').addEventListener('click', restartGame);
+  document.getElementById('restart-small').addEventListener('click', restartGame);
+
+  // "How to play" toggle
+  document.getElementById('help-toggle').addEventListener('click', function() {
+    var box = document.getElementById('help-box');
+    // Toggle the 'open' class to show/hide
+    box.classList.toggle('open');
+  });
+
+  /* =====================================================
+     PART 15: INITIALISE
+     Run these once when the page loads to set everything up.
+  ====================================================== */
+  renderStickmen();   // Draw the stickmen on both sides
+  renderRope();       // Place the marker in the middle (pos = 50)
+  renderScores();     // Set all scores to 0
+  loadQuestion();     // Generate the first question
+
+</script>
+</body>
+</html>
